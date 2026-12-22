@@ -1,30 +1,41 @@
-test_that('lme4 execution', {
-  skip_if_not_installed("rstanarm")
+test_that('glmer execution', {
+  skip_if_not_installed("lme4")
   skip_on_cran()
 
-  lme4_cl <- call2("lmer", .ns = "lme4", f_counts, data = expr(counts_tr))
+  glmer_cl <- call2(
+    "glmer",
+    .ns = "lme4",
+    f_counts,
+    data = expr(counts_tr),
+    family = poisson
+  )
 
   set.seed(2452)
-  lme4_mod <- eval_tidy(lme4_cl)
+  glmer_mod <- eval_tidy(glmer_cl)
 
   set.seed(2452)
   expect_no_error(
     ps_mod <-
-      linear_reg() |>
-      set_engine("lmer") |>
+      poisson_reg() |>
+      set_engine("glmer") |>
       fit(f_counts, data = counts_tr)
   )
 
   expect_equal(
     coef(ps_mod$fit)$subject,
-    coef(lme4_mod)$subject
+    coef(glmer_mod)$subject
   )
 
-  lme4_pred <- predict(lme4_mod, counts_te, allow.new.levels = TRUE)
+  glmer_pred <- predict(
+    glmer_mod,
+    counts_te,
+    allow.new.levels = TRUE,
+    type = "response"
+  )
 
   ps_pred <- predict(ps_mod, counts_te)
 
-  expect_equal(unname(lme4_pred), ps_pred$.pred)
+  expect_equal(unname(glmer_pred), ps_pred$.pred)
 })
 
 
